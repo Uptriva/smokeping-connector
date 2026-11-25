@@ -44,6 +44,19 @@ cp config.example.yaml config.yaml
 
 Then point SmokePing at the connector (below) and you're streaming.
 
+## Docker Compose test stack
+
+`deploy/docker-compose.yaml` runs a throwaway SmokePing container (linuxserver image) next to the connector — the fastest way to try the whole pipeline on one machine:
+
+```bash
+cd deploy
+docker compose up -d
+```
+
+On first boot SmokePing generates its config under `deploy/smokeping/config/`. Append the `*** InfluxDB ***` block from Option A below to `deploy/smokeping/config/Database` — pointing at `host = connector`, `port = 8086` — then `docker compose restart smokeping`. SmokePing UI on `http://localhost:8080`, connector metrics on `http://localhost:9100/metrics`.
+
+`deploy/config.compose.yaml` is the pre-wired connector config for the stack: InfluxDB listener on `:8086`, Prometheus endpoint on `:9100`, Uptriva/webhook outputs off.
+
 ## Connecting SmokePing
 
 ### Option A — InfluxDB 1.x emulation (recommended)

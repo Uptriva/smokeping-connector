@@ -1,0 +1,26 @@
+services:
+  smokeping:
+    image: lscr.io/linuxserver/smokeping:latest
+    container_name: smokeping
+    restart: unless-stopped
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Europe/Berlin
+    volumes:
+      - ./smokeping/config:/config
+      - ./smokeping/data:/data
+    ports:
+      - "8080:80"
+
+  connector:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: smokeping-connector
+    restart: unless-stopped
+    volumes:
+      - ./config.compose.yaml:/config.yaml:ro
+    ports:
+      - "8086:8086"
+      - "9100:9100"
