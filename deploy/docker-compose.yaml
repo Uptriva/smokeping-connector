@@ -20,7 +20,7 @@ services:
     container_name: smokeping-connector
     restart: unless-stopped
     volumes:
-      - ./config.compose.yaml:/config.yaml:ro
+      - ./config.compose.yaml:/etc/smokeping-connector/config.yaml:ro
     ports:
       - "127.0.0.1:8086:8086"
       - "127.0.0.1:9100:9100"
