@@ -1,0 +1,29 @@
+sources:
+  influxdb:
+    enabled: true
+    listen: ":8086"
+    database: smokeping
+    source: home
+  rawlog:
+    enabled: false
+    path: /var/lib/smokeping/rawlog.log
+    source: home
+
+outputs:
+  uptriva:
+    enabled: false
+    endpoint: https://api.uptriva.com
+    token: ""
+    location: home
+  webhook:
+    enabled: false
+    url: ""
+    headers:
+      Authorization: "Bearer changeme"
+  prometheus:
+    enabled: true
+    listen: ":9100"
+
+batch:
+  size: 200
+  flush_seconds: 10
