@@ -13,6 +13,7 @@ type InfluxDBSource struct {
 	Listen   string `yaml:"listen"`
 	Database string `yaml:"database"`
 	Source   string `yaml:"source"`
+	Token    string `yaml:"token"`
 }
 
 type RawlogSource struct {
@@ -75,6 +76,11 @@ func Load(path string) (*Config, error) {
 	}
 	if c.Batch.FlushSeconds <= 0 {
 		c.Batch.FlushSeconds = 10
+	}
+	c.Sources.InfluxDB.Token = os.ExpandEnv(c.Sources.InfluxDB.Token)
+	c.Outputs.Uptriva.Token = os.ExpandEnv(c.Outputs.Uptriva.Token)
+	for k, v := range c.Outputs.Webhook.Headers {
+		c.Outputs.Webhook.Headers[k] = os.ExpandEnv(v)
 	}
 	return &c, nil
 }

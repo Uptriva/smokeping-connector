@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/uptriva/smokeping-connector/internal/config"
@@ -17,8 +19,16 @@ type UptrivaOutput struct {
 	client *http.Client
 }
 
-func NewUptrivaOutput(cfg config.UptrivaOutput) *UptrivaOutput {
-	return &UptrivaOutput{cfg: cfg, client: &http.Client{Timeout: 20 * time.Second}}
+func NewUptrivaOutput(cfg config.UptrivaOutput) (*UptrivaOutput, error) {
+	if u, err := url.Parse(cfg.Endpoint); err != nil || u.Scheme == "" || u.Host == "" {
+		return nil, fmt.Errorf("invalid uptriva endpoint %q", cfg.Endpoint)
+	} else if u.Scheme != "https" {
+		h := u.Hostname()
+		if u.Scheme != "http" || (h != "localhost" && h != "127.0.0.1" && h != "::1") {
+			return nil, fmt.Errorf("uptriva endpoint must use https (got %q) — refusing to send the bearer token in plaintext", cfg.Endpoint)
+		}
+	}
+	return &UptrivaOutput{cfg: cfg, client: &http.Client{Timeout: 20 * time.Second}}, nil
 }
 
 func (o *UptrivaOutput) Name() string { return "uptriva" }
@@ -63,6 +73,7 @@ func (o *UptrivaOutput) SendBatch(ctx context.Context, samples []model.Sample) e
 		return err
 	}
 	defer res.Body.Close()
+	io.Copy(io.Discard, io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode >= 300 {
 		return fmt.Errorf("uptriva ingest returned %d", res.StatusCode)
 	}

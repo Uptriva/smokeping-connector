@@ -2,6 +2,7 @@ package source
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -80,7 +81,7 @@ func parseLineProtocol(line string, precision time.Duration, source string) (*mo
 	for _, t := range mt[1:] {
 		kv := splitEscaped(t, '=')
 		if len(kv) == 2 {
-			tags[kv[0]] = tags[kv[1]]
+			tags[kv[0]] = kv[1]
 		}
 	}
 
@@ -98,7 +99,10 @@ func parseLineProtocol(line string, precision time.Duration, source string) (*mo
 	ts := time.Now().UTC()
 	if len(parts) >= 3 {
 		if n, err := strconv.ParseInt(parts[2], 10, 64); err == nil {
-			ts = time.Unix(0, n*precision.Nanoseconds()).UTC()
+			ns := precision.Nanoseconds()
+			if n <= math.MaxInt64/ns && n >= math.MinInt64/ns {
+				ts = time.Unix(0, n*ns).UTC()
+			}
 		}
 	}
 

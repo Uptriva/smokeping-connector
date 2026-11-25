@@ -97,6 +97,7 @@ func (s *RawlogSource) Start(ctx context.Context, out chan<- model.Sample) error
 			}
 			f.Seek(offset, 0)
 			sc := bufio.NewScanner(f)
+			sc.Buffer(make([]byte, 0, 64*1024), 1<<20)
 			for sc.Scan() {
 				line := strings.TrimSpace(sc.Text())
 				if line == "" {
@@ -112,6 +113,9 @@ func (s *RawlogSource) Start(ctx context.Context, out chan<- model.Sample) error
 					f.Close()
 					return
 				}
+			}
+			if err := sc.Err(); err != nil {
+				log.Printf("rawlog source: read error: %v", err)
 			}
 			pos, _ := f.Seek(0, 1)
 			offset = pos

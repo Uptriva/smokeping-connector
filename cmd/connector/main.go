@@ -37,7 +37,11 @@ func main() {
 		if cfg.Outputs.Uptriva.Endpoint == "" || cfg.Outputs.Uptriva.Token == "" {
 			log.Fatal("outputs.uptriva requires endpoint and token")
 		}
-		outputs = append(outputs, output.NewUptrivaOutput(cfg.Outputs.Uptriva))
+		uptrivaOut, err := output.NewUptrivaOutput(cfg.Outputs.Uptriva)
+		if err != nil {
+			log.Fatalf("outputs.uptriva: %v", err)
+		}
+		outputs = append(outputs, uptrivaOut)
 		log.Printf("output uptriva -> %s", cfg.Outputs.Uptriva.Endpoint)
 	}
 	if cfg.Outputs.Webhook.Enabled {

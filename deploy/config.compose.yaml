@@ -4,6 +4,7 @@ sources:
     listen: ":8086"
     database: smokeping
     source: home
+    token: ""
   rawlog:
     enabled: false
     path: /var/lib/smokeping/rawlog.log

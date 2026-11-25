@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -41,6 +42,7 @@ func (o *WebhookOutput) SendBatch(ctx context.Context, samples []model.Sample) e
 		return err
 	}
 	defer res.Body.Close()
+	io.Copy(io.Discard, io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode >= 300 {
 		return fmt.Errorf("webhook returned %d", res.StatusCode)
 	}

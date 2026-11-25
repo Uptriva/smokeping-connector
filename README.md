@@ -72,6 +72,8 @@ database = smokeping
 
 Restart SmokePing and samples flow immediately.
 
+Set `sources.influxdb.token` to require authentication — every `/write` request must then carry `&p=<token>` (InfluxDB 1.x password param) or an `Authorization: Bearer <token>` header. SmokePing has no native auth for its InfluxDB export, so token auth is for setups where something else writes to the listener — otherwise bind `listen` to `127.0.0.1` or firewall the port to hosts that may write.
+
 ### Option B — rawlog
 
 Set `rawlog = /var/lib/smokeping/rawlog.log` in your SmokePing config and enable the `rawlog` source. Simplest possible setup, near-real-time.
@@ -96,15 +98,18 @@ See `config.example.yaml` for a full starting point.
 
 | Key | Default | Purpose |
 |---|---|---|
-| `sources.influxdb.listen` | `:8086` | Address for the InfluxDB emulation listener |
+| `sources.influxdb.listen` | `:8086` | Address for the InfluxDB emulation listener — prefer `127.0.0.1:8086` when SmokePing runs on the same host |
 | `sources.influxdb.database` | `smokeping` | Accept writes only for this `db` param |
+| `sources.influxdb.token` | — | Shared secret required on `/write` via `p` param or `Authorization: Bearer`. Empty = open (startup warning) |
 | `sources.*.source` | — | Label stamped on samples (site/slave name, e.g. `home` or `frankfurt-01`) |
-| `outputs.uptriva.endpoint` | — | Uptriva base URL, e.g. `https://api.uptriva.com` |
+| `outputs.uptriva.endpoint` | — | Uptriva base URL, e.g. `https://api.uptriva.com`. Must be `https://` — `http://` is refused except for localhost |
 | `outputs.uptriva.token` | — | Scoped `sk_` ingest token |
 | `outputs.uptriva.location` | — | Fallback location label when a sample carries none |
 | `outputs.webhook.url` / `.headers` | — | Target URL and extra request headers |
 | `batch.size` | `200` | Samples per flush |
 | `batch.flush_seconds` | `10` | Max time a batch is held |
+
+All secret fields (`sources.influxdb.token`, `outputs.uptriva.token`, `outputs.webhook.headers` values) support `$ENV_VAR` expansion — keep credentials in the environment, not in the file.
 
 ## The normalized sample
 

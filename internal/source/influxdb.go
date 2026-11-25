@@ -26,6 +26,13 @@ func (s *InfluxDBSource) Name() string { return "influxdb" }
 func (s *InfluxDBSource) Start(ctx context.Context, out chan<- model.Sample) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /write", func(w http.ResponseWriter, r *http.Request) {
+		if s.cfg.Token != "" {
+			q := r.URL.Query()
+			if q.Get("p") != s.cfg.Token && strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ") != s.cfg.Token {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+		}
 		if s.cfg.Database != "" && r.URL.Query().Get("db") != s.cfg.Database {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -58,6 +65,8 @@ func (s *InfluxDBSource) Start(ctx context.Context, out chan<- model.Sample) err
 			case <-ctx.Done():
 				w.WriteHeader(http.StatusNoContent)
 				return
+			case <-time.After(5 * time.Second):
+				log.Printf("influxdb source: pipeline full, dropping sample for %s", sample.Target)
 			}
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -74,7 +83,15 @@ func (s *InfluxDBSource) Start(ctx context.Context, out chan<- model.Sample) err
 	if listen == "" {
 		listen = ":8086"
 	}
-	s.server = &http.Server{Addr: listen, Handler: mux}
+	s.server = &http.Server{
+		Addr:              listen,
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+	}
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -86,6 +103,10 @@ func (s *InfluxDBSource) Start(ctx context.Context, out chan<- model.Sample) err
 			log.Printf("influxdb source: %v", err)
 		}
 	}()
-	log.Printf("influxdb source listening on %s", listen)
+	if s.cfg.Token == "" {
+		log.Printf("influxdb source listening on %s (no auth token configured — anyone who can reach this port can inject samples)", listen)
+	} else {
+		log.Printf("influxdb source listening on %s", listen)
+	}
 	return nil
 }

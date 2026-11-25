@@ -4,6 +4,7 @@ sources:
     listen: ":8086"
     database: smokeping
     source: home
+    token: "$SMOKEPING_INGEST_TOKEN"
   rawlog:
     enabled: false
     path: /var/lib/smokeping/rawlog.log
@@ -13,13 +14,13 @@ outputs:
   uptriva:
     enabled: false
     endpoint: https://api.uptriva.com
-    token: ""
+    token: "$UPTRIVA_TOKEN"
     location: home
   webhook:
     enabled: false
     url: ""
     headers:
-      Authorization: "Bearer changeme"
+      Authorization: "Bearer $WEBHOOK_TOKEN"
   prometheus:
     enabled: true
     listen: ":9100"
