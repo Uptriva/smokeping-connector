@@ -131,19 +131,23 @@ func parseLineProtocol(line string, precision time.Duration, source string) (*mo
 		f, ok := fields[k].(float64)
 		return f, ok
 	}
+	ms := func(k string) (float64, bool) {
+		f, ok := num(k)
+		return f * 1000, ok
+	}
 	if v, ok := num("loss"); ok {
 		s.Metrics.LossPct = v
 	}
 	if v, ok := num("loss_percent"); ok {
 		s.Metrics.LossPct = v
 	}
-	if v, ok := num("median"); ok {
+	if v, ok := ms("median"); ok {
 		s.Metrics.MedianMs = v
 	}
-	if v, ok := num("min"); ok {
+	if v, ok := ms("min"); ok {
 		s.Metrics.MinMs = &v
 	}
-	if v, ok := num("max"); ok {
+	if v, ok := ms("max"); ok {
 		s.Metrics.MaxMs = &v
 	}
 	if v, ok := num("uptime"); ok {
@@ -151,7 +155,7 @@ func parseLineProtocol(line string, precision time.Duration, source string) (*mo
 	}
 	var pings []float64
 	for i := 1; i <= 100; i++ {
-		v, ok := num(fmt.Sprintf("ping%d", i))
+		v, ok := ms(fmt.Sprintf("ping%d", i))
 		if !ok {
 			break
 		}

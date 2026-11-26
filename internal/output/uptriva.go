@@ -35,6 +35,7 @@ func (o *UptrivaOutput) Name() string { return "uptriva" }
 
 type uptrivaSample struct {
 	Target   string  `json:"target"`
+	Probe    string  `json:"probe"`
 	RTTMs    float64 `json:"rtt_ms"`
 	LossPct  float64 `json:"loss_pct"`
 	Location string  `json:"location"`
@@ -51,6 +52,7 @@ func (o *UptrivaOutput) SendBatch(ctx context.Context, samples []model.Sample) e
 		}
 		out = append(out, uptrivaSample{
 			Target:   s.Target,
+			Probe:    s.Probe,
 			RTTMs:    s.Metrics.MedianMs,
 			LossPct:  s.Metrics.LossPct,
 			Location: l,
