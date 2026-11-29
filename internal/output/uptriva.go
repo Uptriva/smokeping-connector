@@ -28,7 +28,13 @@ func NewUptrivaOutput(cfg config.UptrivaOutput) (*UptrivaOutput, error) {
 			return nil, fmt.Errorf("uptriva endpoint must use https (got %q) — refusing to send the bearer token in plaintext", cfg.Endpoint)
 		}
 	}
-	return &UptrivaOutput{cfg: cfg, client: &http.Client{Timeout: 20 * time.Second}}, nil
+	client := &http.Client{
+		Timeout: 20 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	return &UptrivaOutput{cfg: cfg, client: client}, nil
 }
 
 func (o *UptrivaOutput) Name() string { return "uptriva" }

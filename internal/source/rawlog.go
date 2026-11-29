@@ -43,6 +43,9 @@ func parseRawlogLine(line string, source string) (*model.Sample, bool) {
 	}
 	var pings []float64
 	for _, p := range f[4:] {
+		if len(pings) >= 1000 {
+			break
+		}
 		v, err := strconv.ParseFloat(p, 64)
 		if err != nil {
 			break
@@ -95,7 +98,12 @@ func (s *RawlogSource) Start(ctx context.Context, out chan<- model.Sample) error
 			if err != nil || st.Size() < offset {
 				offset = 0
 			}
-			f.Seek(offset, 0)
+			if _, err := f.Seek(offset, 0); err != nil {
+				offset = 0
+				f.Close()
+				time.Sleep(2 * time.Second)
+				continue
+			}
 			sc := bufio.NewScanner(f)
 			sc.Buffer(make([]byte, 0, 64*1024), 1<<20)
 			for sc.Scan() {

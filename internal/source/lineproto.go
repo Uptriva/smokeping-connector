@@ -14,6 +14,7 @@ func splitEscaped(s string, sep byte) []string {
 	var parts []string
 	var cur strings.Builder
 	esc := false
+	quoted := false
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if esc {
@@ -22,10 +23,18 @@ func splitEscaped(s string, sep byte) []string {
 			continue
 		}
 		if c == '\\' {
+			if quoted {
+				cur.WriteByte(c)
+			}
 			esc = true
 			continue
 		}
-		if c == sep {
+		if c == '"' {
+			quoted = !quoted
+			cur.WriteByte(c)
+			continue
+		}
+		if c == sep && !quoted {
 			parts = append(parts, cur.String())
 			cur.Reset()
 			continue

@@ -12,6 +12,13 @@ services:
       - ./smokeping/data:/data
     ports:
       - "8080:80"
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   connector:
     build:
@@ -19,8 +26,30 @@ services:
       dockerfile: Dockerfile
     container_name: smokeping-connector
     restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=8m,mode=1777
     volumes:
       - ./config.compose.yaml:/etc/smokeping-connector/config.yaml:ro
     ports:
       - "127.0.0.1:8086:8086"
       - "127.0.0.1:9100:9100"
+    env_file:
+      - path: .env
+        required: false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9100/metrics"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -3,6 +3,6 @@ config.local.yaml
 *.local.yaml
 .env
 *.log
-AGENTS.md
 PLAN.md
 deploy/smokeping/
+deploy/.env

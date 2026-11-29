@@ -2,6 +2,7 @@ package source
 
 import (
 	"context"
+	"crypto/subtle"
 	"io"
 	"log"
 	"net/http"
@@ -28,7 +29,12 @@ func (s *InfluxDBSource) Start(ctx context.Context, out chan<- model.Sample) err
 	mux.HandleFunc("POST /write", func(w http.ResponseWriter, r *http.Request) {
 		if s.cfg.Token != "" {
 			q := r.URL.Query()
-			if q.Get("p") != s.cfg.Token && strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ") != s.cfg.Token {
+			want := []byte(s.cfg.Token)
+			qp := []byte(q.Get("p"))
+			hd := []byte(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+			qpOK := subtle.ConstantTimeCompare(qp, want) == 1 && len(qp) > 0
+			hdOK := subtle.ConstantTimeCompare(hd, want) == 1 && len(hd) > 0
+			if !qpOK && !hdOK {
 				w.WriteHeader(http.StatusUnauthorized)
 				return
 			}
@@ -46,9 +52,19 @@ func (s *InfluxDBSource) Start(ctx context.Context, out chan<- model.Sample) err
 		case "u":
 			precision = time.Microsecond
 		}
-		body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+		const maxBody = 4 << 20
+		if r.ContentLength > maxBody {
+			w.WriteHeader(http.StatusRequestEntityTooLarge)
+			return
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, maxBody+1))
 		if err != nil {
 			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if len(body) > maxBody {
+			w.Header().Set("Connection", "close")
+			w.WriteHeader(http.StatusRequestEntityTooLarge)
 			return
 		}
 		for _, line := range strings.Split(string(body), "\n") {

@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/uptriva/smokeping-connector/internal/config"
@@ -19,7 +21,16 @@ type WebhookOutput struct {
 }
 
 func NewWebhookOutput(cfg config.WebhookOutput) *WebhookOutput {
-	return &WebhookOutput{cfg: cfg, client: &http.Client{Timeout: 15 * time.Second}}
+	client := &http.Client{
+		Timeout: 15 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	if len(cfg.Headers) > 0 && strings.HasPrefix(cfg.URL, "http://") {
+		log.Printf("webhook output: url uses plaintext http while custom headers are configured — header values (including credentials) will be sent unencrypted")
+	}
+	return &WebhookOutput{cfg: cfg, client: client}
 }
 
 func (o *WebhookOutput) Name() string { return "webhook" }
