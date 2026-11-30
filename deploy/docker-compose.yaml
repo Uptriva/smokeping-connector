@@ -1,29 +1,6 @@
 services:
-  smokeping:
-    image: lscr.io/linuxserver/smokeping:latest
-    container_name: smokeping
-    restart: unless-stopped
-    environment:
-      PUID: "1000"
-      PGID: "1000"
-      TZ: Europe/Berlin
-    volumes:
-      - ./smokeping/config:/config
-      - ./smokeping/data:/data
-    ports:
-      - "8080:80"
-    security_opt:
-      - no-new-privileges:true
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
   connector:
-    build:
-      context: ..
-      dockerfile: Dockerfile
+    image: ghcr.io/uptriva/smokeping-connector:latest
     container_name: smokeping-connector
     restart: unless-stopped
     user: "1000:1000"
@@ -35,7 +12,7 @@ services:
     tmpfs:
       - /tmp:size=8m,mode=1777
     volumes:
-      - ./config.compose.yaml:/etc/smokeping-connector/config.yaml:ro
+      - ./config.yaml:/etc/smokeping-connector/config.yaml:ro
     ports:
       - "127.0.0.1:8086:8086"
       - "127.0.0.1:9100:9100"

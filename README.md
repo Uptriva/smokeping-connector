@@ -44,18 +44,41 @@ cp config.example.yaml config.yaml
 
 Then point SmokePing at the connector (below) and you're streaming.
 
-## Docker Compose test stack
+## Run it
 
-`deploy/docker-compose.yaml` runs a throwaway SmokePing container (linuxserver image) next to the connector — the fastest way to try the whole pipeline on one machine:
+### Docker Compose
+
+`deploy/docker-compose.yaml` runs just the connector — bring your own SmokePing, wherever it already lives:
 
 ```bash
 cd deploy
+cp config.yaml.example config.yaml
 docker compose up -d
 ```
 
-On first boot SmokePing generates its config under `deploy/smokeping/config/`. Append the `*** InfluxDB ***` block from Option A below to `deploy/smokeping/config/Database` — pointing at `host = connector`, `port = 8086` — then `docker compose restart smokeping`. SmokePing UI on `http://localhost:8080`, connector metrics on `http://localhost:9100/metrics`.
+Point your SmokePing's InfluxDB export at the host (Option A below). Updating is a pull:
 
-`deploy/config.compose.yaml` is the pre-wired connector config for the stack: InfluxDB listener on `:8086`, Prometheus endpoint on `:9100`, Uptriva/webhook outputs off.
+```bash
+docker compose pull && docker compose up -d
+```
+
+The compose file ships hardened: read-only root filesystem, all capabilities dropped, no-new-privileges, bound to localhost by default. If SmokePing runs on a different host, publish the listener on the network interface it can reach instead of `127.0.0.1` — and set `sources.influxdb.token`, because anyone who can reach the port can write.
+
+### systemd
+
+Prebuilt binaries for linux/amd64 and linux/arm64 are attached to every [release](https://github.com/uptriva/smokeping-connector/releases). `deploy/smokeping-connector.service` is a hardened unit (no-new-privileges, strict filesystem protection):
+
+```bash
+curl -LO https://github.com/uptriva/smokeping-connector/releases/latest/download/smokeping-connector-linux-amd64
+sudo install -m 0755 smokeping-connector-linux-amd64 /usr/local/bin/smokeping-connector
+sudo useradd --system --no-create-home smokeping-connector
+sudo mkdir -p /etc/smokeping-connector
+sudo cp config.example.yaml /etc/smokeping-connector/config.yaml
+sudo cp deploy/smokeping-connector.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now smokeping-connector
+```
+
 
 ## Connecting SmokePing
 

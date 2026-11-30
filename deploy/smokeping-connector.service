@@ -1,0 +1,26 @@
+[Unit]
+Description=SmokePing Connector - ships SmokePing measurements to Uptriva or any webhook
+Documentation=https://github.com/uptriva/smokeping-connector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=smokeping-connector
+Group=smokeping-connector
+ExecStart=/usr/local/bin/smokeping-connector -config /etc/smokeping-connector/config.yaml
+Restart=on-failure
+RestartSec=5s
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
