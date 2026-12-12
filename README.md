@@ -1,24 +1,21 @@
 # smokeping-connector
 
-Bridge your existing [SmokePing](https://oss.oetiker.ch/smokeping/) installation into [Uptriva](https://uptriva.com) — or pipe its measurements anywhere else.
+Bridge your existing [SmokePing](https://oss.oetiker.ch/smokeping/) installation into [Uptriva](https://uptriva.com), or pipe its measurements anywhere else.
 
-A small, single-binary adapter that reads what SmokePing measures (latency, packet loss, jitter, full ping distributions), normalizes it into one clean format, and pushes it out in batches — to Uptriva's network-monitoring ingest, to any HTTP webhook, or to a Prometheus `/metrics` endpoint.
+A small, single-binary adapter that reads what SmokePing measures (latency, packet loss, jitter, full ping distributions), normalizes it into one clean format, and pushes it out in batches: to Uptriva's network-monitoring ingest, to any HTTP webhook, or to a Prometheus `/metrics` endpoint.
 
 ## Why
 
-SmokePing and uptime monitoring answer different questions:
+SmokePing and uptime monitoring answer different questions. SmokePing tells you how the *path* is doing: latency trends, loss, jitter over months and years. Uptriva tells you whether the *service* is up: availability, incidents, alerting, status pages.
 
-- **SmokePing** — how is the *path*? Latency trends, loss, jitter over months and years
-- **Uptriva** — is the *service* up? Availability, incidents, alerting, status pages
-
-Keeping both in one place unlocks the correlation nobody else offers: when a monitor times out and the SmokePing series for the same target is clean, it's an application fault — when loss or jitter spiked, it's the network path.
+Keeping both in one place unlocks the correlation nobody else offers: when a monitor times out and the SmokePing series for the same target is clean, it's an application fault. When loss or jitter spiked, it's the network path.
 
 ## Design principles
 
-- **Read-only** — never writes to SmokePing, its config or its RRD files. Your installation and history stay untouched
-- **Outbound only** — runs next to SmokePing (same host, home network, behind NAT/CGNAT) and pushes data out. No inbound ports, no firewall holes, nothing public-facing
-- **Batched** — hundreds of targets produce a handful of bulk requests, not a flood of per-target calls
-- **Pluggable** — sources and outputs are enabled independently. Use it as a pure SmokePing→JSON exporter without ever touching Uptriva
+- **Read-only**: never writes to SmokePing, its config or its RRD files. Your installation and history stay untouched
+- **Outbound only**: runs next to SmokePing (same host, home network, behind NAT/CGNAT) and pushes data out. No inbound ports, no firewall holes, nothing public-facing
+- **Batched**: hundreds of targets produce a handful of bulk requests, not a flood of per-target calls
+- **Pluggable**: sources and outputs are enabled independently. Use it as a pure SmokePing-to-JSON exporter without ever touching Uptriva
 
 ## Architecture
 
@@ -48,7 +45,7 @@ Then point SmokePing at the connector (below) and you're streaming.
 
 ### Docker Compose
 
-`deploy/docker-compose.yaml` runs just the connector — bring your own SmokePing, wherever it already lives:
+`deploy/docker-compose.yaml` runs just the connector; bring your own SmokePing, wherever it already lives:
 
 ```bash
 cd deploy
@@ -62,7 +59,7 @@ Point your SmokePing's InfluxDB export at the host (Option A below). Updating is
 docker compose pull && docker compose up -d
 ```
 
-The compose file ships hardened: read-only root filesystem, all capabilities dropped, no-new-privileges, bound to localhost by default. If SmokePing runs on a different host, publish the listener on the network interface it can reach instead of `127.0.0.1` — and set `sources.influxdb.token`, because anyone who can reach the port can write.
+The compose file ships hardened: read-only root filesystem, all capabilities dropped, no-new-privileges, bound to localhost by default. If SmokePing runs on a different host, publish the listener on the network interface it can reach instead of `127.0.0.1`, and set `sources.influxdb.token`, because anyone who can reach the port can write.
 
 ### systemd
 
@@ -82,9 +79,9 @@ sudo systemctl enable --now smokeping-connector
 
 ## Connecting SmokePing
 
-### Option A — InfluxDB 1.x emulation (recommended)
+### Option A: InfluxDB 1.x emulation (recommended)
 
-The connector pretends to be an InfluxDB 1.x server. SmokePing's built-in `*** InfluxDB ***` export writes straight into it — richest live data, including the full per-ping distribution:
+The connector pretends to be an InfluxDB 1.x server. SmokePing's built-in `*** InfluxDB ***` export writes straight into it, which gives the richest live data including the full per-ping distribution:
 
 ```
 *** InfluxDB ***
@@ -95,23 +92,23 @@ database = smokeping
 
 Restart SmokePing and samples flow immediately.
 
-Set `sources.influxdb.token` to require authentication — every `/write` request must then carry `&p=<token>` (InfluxDB 1.x password param) or an `Authorization: Bearer <token>` header. SmokePing has no native auth for its InfluxDB export, so token auth is for setups where something else writes to the listener — otherwise bind `listen` to `127.0.0.1` or firewall the port to hosts that may write.
+Set `sources.influxdb.token` to require authentication: every `/write` request must then carry `&p=<token>` (InfluxDB 1.x password param) or an `Authorization: Bearer <token>` header. SmokePing has no native auth for its InfluxDB export, so token auth is for setups where something else writes to the listener. Otherwise bind `listen` to `127.0.0.1` or firewall the port to hosts that may write.
 
-### Option B — rawlog
+### Option B: rawlog
 
 Set `rawlog = /var/lib/smokeping/rawlog.log` in your SmokePing config and enable the `rawlog` source. Simplest possible setup, near-real-time.
 
-### Option C — RRD backfill *(planned)*
+### Option C: RRD backfill *(planned)*
 
-Reads SmokePing's `.rrd` files directly to import months or years of measurement history — the only path that also preserves per-slave separation.
+Reads SmokePing's `.rrd` files directly to import months or years of measurement history, the only path that also preserves per-slave separation.
 
 ## Outputs
 
-Enable any combination — every batch fans out to all enabled outputs.
+Enable any combination; every batch fans out to all enabled outputs.
 
 | Output | What it does |
 |---|---|
-| `uptriva` | Bulk-ingests samples into Uptriva as network telemetry. Auth via a scoped `sk_` API token — one token, ingest-only, revocable |
+| `uptriva` | Bulk-ingests samples into Uptriva as network telemetry. Auth via a scoped `sk_` API token: ingest-only, revocable |
 | `webhook` | POSTs `{"source":"smokeping","samples":[...]}` to any HTTP endpoint with custom headers |
 | `prometheus` | Serves `/metrics` with `smokeping_median_ms`, `smokeping_loss_pct`, `smokeping_min_ms`, `smokeping_max_ms`, `smokeping_jitter_ms` per `{probe,source,target}` |
 
@@ -121,22 +118,22 @@ See `config.example.yaml` for a full starting point.
 
 | Key | Default | Purpose |
 |---|---|---|
-| `sources.influxdb.listen` | `:8086` | Address for the InfluxDB emulation listener — prefer `127.0.0.1:8086` when SmokePing runs on the same host |
+| `sources.influxdb.listen` | `:8086` | Address for the InfluxDB emulation listener; prefer `127.0.0.1:8086` when SmokePing runs on the same host |
 | `sources.influxdb.database` | `smokeping` | Accept writes only for this `db` param |
-| `sources.influxdb.token` | — | Shared secret required on `/write` via `p` param or `Authorization: Bearer`. Empty = open (startup warning) |
-| `sources.*.source` | — | Label stamped on samples (site/slave name, e.g. `home` or `frankfurt-01`) |
-| `outputs.uptriva.endpoint` | — | Uptriva base URL, e.g. `https://api.uptriva.com`. Must be `https://` — `http://` is refused except for localhost |
-| `outputs.uptriva.token` | — | Scoped `sk_` ingest token |
-| `outputs.uptriva.location` | — | Fallback location label when a sample carries none |
-| `outputs.webhook.url` / `.headers` | — | Target URL and extra request headers |
+| `sources.influxdb.token` | *(none)* | Shared secret required on `/write` via `p` param or `Authorization: Bearer`. Empty = open (startup warning) |
+| `sources.*.source` | *(none)* | Label stamped on samples (site/slave name, e.g. `home` or `frankfurt-01`) |
+| `outputs.uptriva.endpoint` | *(none)* | Uptriva base URL, e.g. `https://api.uptriva.com`. Must be `https://`; `http://` is refused except for localhost |
+| `outputs.uptriva.token` | *(none)* | Scoped `sk_` ingest token |
+| `outputs.uptriva.location` | *(none)* | Fallback location label when a sample carries none |
+| `outputs.webhook.url` / `.headers` | *(none)* | Target URL and extra request headers |
 | `batch.size` | `200` | Samples per flush |
 | `batch.flush_seconds` | `10` | Max time a batch is held |
 
-All secret fields (`sources.influxdb.token`, `outputs.uptriva.token`, `outputs.webhook.headers` values) support `$ENV_VAR` expansion — keep credentials in the environment, not in the file.
+All secret fields (`sources.influxdb.token`, `outputs.uptriva.token`, `outputs.webhook.headers` values) support `$ENV_VAR` expansion, so credentials can live in the environment instead of the file.
 
 ## The normalized sample
 
-Everything internally — and everything the webhook output emits — is one format:
+Everything internally, and everything the webhook output emits, is one format:
 
 ```json
 {
@@ -177,9 +174,9 @@ Then check `:9100/metrics` for `smokeping_median_ms{probe="FPing",target="exampl
 
 ## What it's not
 
-- **Not a SmokePing replacement or fork** — it does no measuring of its own
-- **Not an availability source** — elevated latency maps to *degraded*, never *down*; ICMP is evidence, not ground truth
-- **Not required to be public** — the whole point is that your monitoring host stays private
+- Not a SmokePing replacement or fork; it does no measuring of its own
+- Not an availability source: elevated latency maps to *degraded*, never *down*. ICMP is evidence, not ground truth
+- Not required to be public; the whole point is that your monitoring host stays private
 
 ## Status
 
@@ -187,4 +184,4 @@ Early stage. Working: InfluxDB listener, rawlog tailer, webhook/Prometheus/Uptri
 
 ## License
 
-MIT — see `LICENSE`.
+MIT, see `LICENSE`.
